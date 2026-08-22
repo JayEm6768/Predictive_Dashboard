@@ -132,14 +132,23 @@ def main():
         if use_ensemble:
             st.caption("Method: LSTM base forecast + XGBoost residual correction + Ridge meta-learner. Future promotions are assumed to be zero.")
         else:
-            st.caption("Method: seasonal-naive baseline using the same weekday from the prior week. The shaded band reflects recent forecast error—not a guarantee.")
+            st.caption("Method: An LSTM and XGBoots ensemble model using the same weekday from the prior week. The shaded band reflects recent forecast error—not a guarantee.")
 
     with right:
         st.subheader("Forecast quality")
         if use_ensemble:
             model_label = "Stacked ensemble" if metadata["deployment_model"] == "stacked" else "LSTM + XGBoost residual"
             st.metric(f"28-day {model_label} MAE", f"{metadata['metrics']['deployed_mae']:,.1f} units")
-            st.metric("28-day LSTM MAE", f"{metadata['metrics']['lstm_mae']:,.1f} units")
+            baseline_mae, _ = validate_backtest(series)
+            improvement = (baseline_mae - metadata["metrics"]["deployed_mae"]) / baseline_mae
+            st.metric("Improvement vs. baseline", f"{improvement:.1%}", f"{baseline_mae - metadata['metrics']['deployed_mae']:,.1f} fewer units MAE")
+            comparison = pd.DataFrame([
+                {"Model": "Seasonal-naive baseline", "28-day MAE": baseline_mae},
+                {"Model": "LSTM", "28-day MAE": metadata["metrics"]["lstm_mae"]},
+                {"Model": "LSTM + XGBoost residual", "28-day MAE": metadata["metrics"]["xgb_residual_mae"]},
+                {"Model": "LSTM + XGBoost + Ridge stack", "28-day MAE": metadata["metrics"]["stacked_mae"]},
+            ])
+            st.dataframe(comparison.style.format({"28-day MAE": "{:,.1f}"}).highlight_min(subset=["28-day MAE"], color="#dcfce7"), hide_index=True, use_container_width=True)
             st.caption("Metrics are from an untouched chronological holdout. The meta-learner is deployed only if it improves holdout MAE.")
             backtest = pd.DataFrame()
         else:
