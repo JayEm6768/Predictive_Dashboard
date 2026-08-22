@@ -1,0 +1,10 @@
+.streamlit/secrets.toml
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+models/*
+!models/.gitkeep
+store-sales-time-series-forecasting.zip
+__pycache__/
+.pytest_cache/
